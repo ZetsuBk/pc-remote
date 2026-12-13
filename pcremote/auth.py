@@ -38,6 +38,27 @@ def verify_pin(pin: str, stored: str) -> bool:
     return hmac.compare_digest(actual, expected)
 
 
+class PinChecker:
+    """verify_pin, but remembers the correct PIN so repeated requests stay fast.
+
+    Wrong PINs always take the slow path, so guessing is not made easier.
+    """
+
+    def __init__(self, stored: str):
+        self.stored = stored
+        self._known: bytes | None = None
+
+    def check(self, pin: str) -> bool:
+        digest = hashlib.sha256(pin.encode("utf-8")).digest()
+        known = self._known
+        if known is not None and hmac.compare_digest(digest, known):
+            return True
+        if verify_pin(pin, self.stored):
+            self._known = digest
+            return True
+        return False
+
+
 class Lockout:
     """Locks an address out after too many wrong PINs."""
 

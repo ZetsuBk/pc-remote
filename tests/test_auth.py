@@ -1,6 +1,8 @@
 import unittest
+from unittest import mock
 
-from pcremote.auth import Lockout, hash_pin, validate_pin, verify_pin
+from pcremote import auth
+from pcremote.auth import Lockout, PinChecker, hash_pin, validate_pin, verify_pin
 
 
 class FakeClock:
@@ -71,6 +73,25 @@ class LockoutTests(unittest.TestCase):
         for _ in range(4):
             lock.fail("ip")
         self.assertEqual(lock.remaining("ip"), 0)
+
+
+class PinCheckerTests(unittest.TestCase):
+    def test_pin_checker_caches_correct_pin(self):
+        stored = hash_pin("1234", iterations=1000)
+        checker = PinChecker(stored)
+        with mock.patch.object(auth, "_derive", wraps=auth._derive) as derive:
+            self.assertTrue(checker.check("1234"))
+            self.assertTrue(checker.check("1234"))
+        self.assertEqual(derive.call_count, 1)
+
+    def test_pin_checker_wrong_pin_never_cached(self):
+        checker = PinChecker(hash_pin("1234", iterations=1000))
+        self.assertTrue(checker.check("1234"))
+        with mock.patch.object(auth, "_derive", wraps=auth._derive) as derive:
+            self.assertFalse(checker.check("9999"))
+            self.assertFalse(checker.check("9999"))
+            self.assertFalse(checker.check(""))
+        self.assertEqual(derive.call_count, 3)
 
 
 if __name__ == "__main__":

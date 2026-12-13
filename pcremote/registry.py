@@ -104,19 +104,58 @@ class Action:
         }
 
 
+@dataclass
+class ImageView:
+    id: str
+    label: str
+    handler: Callable[..., tuple[bytes, str]]
+    group: str = "General"
+    params: list[Param] = field(default_factory=list)
+    refresh: float = 1.0
+
+    def to_dict(self) -> dict:
+        return {
+            "id": self.id,
+            "label": self.label,
+            "group": self.group,
+            "params": [asdict(p) for p in self.params],
+            "refresh": self.refresh,
+        }
+
+
+def _coerce_all(params: list[Param], values: dict) -> dict:
+    values = values or {}
+    return {p.name: p.coerce(values.get(p.name)) for p in params}
+
+
 class Registry:
     def __init__(self) -> None:
         self._actions: dict[str, Action] = {}
+        self._images: dict[str, ImageView] = {}
         self._status: list[Callable[[], list[dict]]] = []
+
+    def _check_new_id(self, id: str) -> None:
+        if id in self._actions or id in self._images:
+            raise ValueError(f"{id!r} is already registered")
 
     def action(self, id: str, label: str, group: str = "General", params=(),
                confirm: str | None = None, danger: bool = False):
         """Decorator: register ``handler(**params) -> str`` as an action."""
-        if id in self._actions:
-            raise ValueError(f"Action {id!r} is already registered")
+        self._check_new_id(id)
 
         def decorator(handler: Callable[..., str]) -> Callable[..., str]:
             self._actions[id] = Action(id, label, handler, group, list(params), confirm, danger)
+            return handler
+
+        return decorator
+
+    def image(self, id: str, label: str, group: str = "General", params=(), refresh: float = 1.0):
+        """Decorator: register ``handler(**params) -> (bytes, "image/...")`` as a picture
+        the page shows and refreshes every ``refresh`` seconds while it is open."""
+        self._check_new_id(id)
+
+        def decorator(handler: Callable[..., tuple[bytes, str]]) -> Callable[..., tuple[bytes, str]]:
+            self._images[id] = ImageView(id, label, handler, group, list(params), refresh)
             return handler
 
         return decorator
@@ -129,13 +168,24 @@ class Registry:
     def list_actions(self) -> list[dict]:
         return [a.to_dict() for a in self._actions.values()]
 
+    def list_images(self) -> list[dict]:
+        return [i.to_dict() for i in self._images.values()]
+
     def run(self, action_id: str, params: dict) -> str:
         action = self._actions.get(action_id)
         if action is None:
             raise UnknownAction(action_id)
-        params = params or {}
-        kwargs = {p.name: p.coerce(params.get(p.name)) for p in action.params}
-        return action.handler(**kwargs)
+        return action.handler(**_coerce_all(action.params, params))
+
+    def render(self, image_id: str, params: dict) -> tuple[bytes, str]:
+        view = self._images.get(image_id)
+        if view is None:
+            raise UnknownAction(image_id)
+        result = view.handler(**_coerce_all(view.params, params))
+        if (not isinstance(result, tuple) or len(result) != 2 or not isinstance(result[0], (bytes, bytearray))
+                or not isinstance(result[1], str) or not result[1].startswith("image/")):
+            raise TypeError(f"Image {image_id!r} must return (bytes, 'image/...')")
+        return bytes(result[0]), result[1]
 
     def statuses(self) -> list[dict]:
         items: list[dict] = []

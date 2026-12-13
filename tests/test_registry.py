@@ -116,5 +116,63 @@ class RegistryTests(unittest.TestCase):
         self.assertEqual(self.reg.run("good.hello", {}), "hi")
 
 
+class ImageTests(unittest.TestCase):
+    def setUp(self):
+        self.reg = Registry()
+
+    def test_image_listed_separately(self):
+        self.reg.action("a.one", "One")(lambda: "x")
+
+        @self.reg.image("cam.view", "Camera", group="Cams", refresh=2.5,
+                        params=[Param("which", "Which", "choice", choices=["a", "b"])])
+        def view(which):
+            return b"img", "image/png"
+
+        self.assertEqual([a["id"] for a in self.reg.list_actions()], ["a.one"])
+        images = self.reg.list_images()
+        self.assertEqual(len(images), 1)
+        self.assertEqual(images[0]["id"], "cam.view")
+        self.assertEqual(images[0]["label"], "Camera")
+        self.assertEqual(images[0]["group"], "Cams")
+        self.assertEqual(images[0]["refresh"], 2.5)
+        self.assertEqual(images[0]["params"][0]["choices"], ["a", "b"])
+
+    def test_render_coerces_params(self):
+        seen = []
+
+        @self.reg.image("v", "V", params=[Param("n", "N", "number", min=1, max=5)])
+        def view(n):
+            seen.append(n)
+            return b"\x89PNG", "image/png"
+
+        self.assertEqual(self.reg.render("v", {"n": "3"}), (b"\x89PNG", "image/png"))
+        self.assertEqual(seen, [3])
+        with self.assertRaises(ParamError):
+            self.reg.render("v", {"n": "9"})
+
+    def test_render_unknown_raises(self):
+        self.reg.action("a", "A")(lambda: "x")
+        for name in ("nope", "a"):  # an action is not an image
+            with self.subTest(name=name):
+                with self.assertRaises(UnknownAction):
+                    self.reg.render(name, {})
+
+    def test_render_bad_result_raises_type_error(self):
+        self.reg.image("str", "S")(lambda: "not bytes")
+        self.reg.image("type", "T")(lambda: (b"x", "text/html"))
+        for name in ("str", "type"):
+            with self.subTest(name=name):
+                with self.assertRaises(TypeError):
+                    self.reg.render(name, {})
+
+    def test_image_id_clashes_with_action(self):
+        self.reg.action("same", "A")(lambda: "x")
+        with self.assertRaises(ValueError):
+            self.reg.image("same", "I")
+        self.reg.image("img", "I")(lambda: (b"", "image/png"))
+        with self.assertRaises(ValueError):
+            self.reg.action("img", "A")
+
+
 if __name__ == "__main__":
     unittest.main()
