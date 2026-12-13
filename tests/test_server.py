@@ -26,6 +26,12 @@ class ServerTests(unittest.TestCase):
         def boom():
             raise RuntimeError("it broke")
 
+        @reg.image("test.pic", "Pic", params=[Param("which", "Which", "choice", choices=["a", "b"])])
+        def pic(which):
+            if which == "b":
+                raise RuntimeError("no picture")
+            return b"\xff\xd8fake", "image/jpeg"
+
         @reg.status
         def status():
             return [{"label": "Thing", "value": "fine"}]
@@ -138,6 +144,55 @@ class ServerTests(unittest.TestCase):
                 with self.subTest(path=path):
                     status, _ = self.request("GET", path)
                     self.assertEqual(status, 403)
+
+    def raw_get(self, path, pin=PIN):
+        conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=5)
+        conn.request("GET", path, headers={"X-PIN": pin} if pin is not None else {})
+        resp = conn.getresponse()
+        body = resp.read()
+        conn.close()
+        return resp, body
+
+    def test_actions_include_images(self):
+        status, body = self.request("GET", "/api/actions")
+        self.assertEqual(status, 200)
+        self.assertEqual([i["id"] for i in body["images"]], ["test.pic"])
+        self.assertEqual(body["images"][0]["refresh"], 1.0)
+
+    def test_image_ok_returns_bytes(self):
+        resp, body = self.raw_get("/api/image/test.pic?which=a")
+        self.assertEqual(resp.status, 200)
+        self.assertEqual(resp.getheader("Content-Type"), "image/jpeg")
+        self.assertEqual(resp.getheader("Cache-Control"), "no-store")
+        self.assertEqual(body, b"\xff\xd8fake")
+
+    def test_image_requires_pin(self):
+        status, body = self.request("GET", "/api/image/test.pic?which=a", pin=None)
+        self.assertEqual(status, 401)
+        self.assertEqual(body["error"], "Wrong PIN")
+
+    def test_image_bad_param_400(self):
+        status, body = self.request("GET", "/api/image/test.pic?which=z")
+        self.assertEqual(status, 400)
+        self.assertIn("Which must be one of", body["error"])
+
+    def test_image_unknown_404(self):
+        status, body = self.request("GET", "/api/image/nope")
+        self.assertEqual(status, 404)
+        self.assertFalse(body["ok"])
+
+    def test_image_handler_error_500(self):
+        with self.assertLogs("pcremote", level="ERROR"):
+            status, body = self.request("GET", "/api/image/test.pic?which=b")
+        self.assertEqual(status, 500)
+        self.assertEqual(body, {"ok": False, "error": "no picture"})
+
+    def test_image_wrong_pin_counts_toward_lockout(self):
+        for _ in range(5):
+            status, _ = self.request("GET", "/api/image/test.pic?which=a", pin="0000")
+            self.assertEqual(status, 401)
+        status, _ = self.request("GET", "/api/actions")
+        self.assertEqual(status, 429)
 
 
 class PrivateClientTests(unittest.TestCase):

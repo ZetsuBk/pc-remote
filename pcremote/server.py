@@ -5,10 +5,11 @@ import ipaddress
 import json
 import logging
 import math
+from urllib.parse import parse_qs, urlsplit
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from .auth import Lockout, verify_pin
+from .auth import Lockout, PinChecker
 from .config import Config
 from .registry import ParamError, Registry, UnknownAction
 
@@ -39,6 +40,7 @@ class _ApiError(Exception):
 def make_server(cfg: Config, registry: Registry, lockout: Lockout | None = None,
                 static_dir: Path = STATIC_DIR) -> ThreadingHTTPServer:
     lockout = lockout or Lockout()
+    pin_checker = PinChecker(cfg.pin_hash)
     index_path = Path(static_dir) / "index.html"
 
     class Handler(BaseHTTPRequestHandler):
@@ -82,7 +84,7 @@ def make_server(cfg: Config, registry: Registry, lockout: Lockout | None = None,
             pin = self.headers.get("X-PIN")
             if pin is None:
                 raise _ApiError(401, "Wrong PIN")
-            if not verify_pin(pin, cfg.pin_hash):
+            if not pin_checker.check(pin):
                 lockout.fail(ip)
                 log.warning("Wrong PIN from %s", ip)
                 raise _ApiError(401, "Wrong PIN")
@@ -110,17 +112,35 @@ def make_server(cfg: Config, registry: Registry, lockout: Lockout | None = None,
                 raise _ApiError(400, "Bad JSON.")
             return data
 
+        def _call(self, what: str, name: str, fn, params: dict):
+            """Run a plugin call and turn its errors into API errors."""
+            try:
+                return fn(name, params)
+            except UnknownAction:
+                raise _ApiError(404, f"No such {what}.") from None
+            except ParamError as e:
+                raise _ApiError(400, str(e)) from None
+            except Exception as e:
+                log.exception("%s %s failed", what.capitalize(), name)
+                raise _ApiError(500, str(e) or e.__class__.__name__) from None
+
         # --- routes ----------------------------------------------------
         def do_GET(self):
             if not self._client_ok():
                 return
-            path = self.path.split("?", 1)[0]
+            url = urlsplit(self.path)
+            path = url.path
             try:
                 if path in ("/", "/index.html"):
                     self._send(200, index_path.read_bytes(), "text/html; charset=utf-8")
                 elif path == "/api/actions":
                     self._require_pin()
-                    self._json(200, {"actions": registry.list_actions()})
+                    self._json(200, {"actions": registry.list_actions(), "images": registry.list_images()})
+                elif path.startswith("/api/image/"):
+                    self._require_pin()
+                    params = {k: v[0] for k, v in parse_qs(url.query).items()}
+                    data, ctype = self._call("picture", path[len("/api/image/"):], registry.render, params)
+                    self._send(200, data, ctype)
                 elif path == "/api/status":
                     self._require_pin()
                     self._json(200, {"status": registry.statuses()})
@@ -142,15 +162,7 @@ def make_server(cfg: Config, registry: Registry, lockout: Lockout | None = None,
                 if not isinstance(params, dict):
                     raise _ApiError(400, "params must be an object.")
                 action_id = path[len("/api/run/"):]
-                try:
-                    message = registry.run(action_id, params)
-                except UnknownAction:
-                    raise _ApiError(404, "No such action.") from None
-                except ParamError as e:
-                    raise _ApiError(400, str(e)) from None
-                except Exception as e:
-                    log.exception("Action %s failed", action_id)
-                    raise _ApiError(500, str(e) or e.__class__.__name__) from None
+                message = self._call("action", action_id, registry.run, params)
                 log.info("Ran %s %s from %s", action_id, params, self.client_address[0])
                 self._json(200, {"ok": True, "message": str(message or "Done.")})
             except _ApiError as e:
