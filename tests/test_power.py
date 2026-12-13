@@ -103,7 +103,7 @@ class PowerTests(unittest.TestCase):
         self.assertEqual(self.status(), "None")
 
     def test_template_is_not_loaded(self):
-        self.assertEqual(Registry().load_plugins(ROOT / "plugins"), ["power"])
+        self.assertEqual(Registry().load_plugins(ROOT / "plugins"), ["power", "screen"])
 
 
 if __name__ == "__main__":
