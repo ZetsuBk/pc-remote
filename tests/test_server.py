@@ -60,6 +60,15 @@ class ServerTests(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertIn("PC Remote", body)
 
+    def test_page_cannot_be_framed_by_other_sites(self):
+        conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=5)
+        conn.request("GET", "/")
+        resp = conn.getresponse()
+        resp.read()
+        conn.close()
+        self.assertEqual(resp.getheader("X-Frame-Options"), "DENY")
+        self.assertIn("frame-ancestors 'none'", resp.getheader("Content-Security-Policy", ""))
+
     def test_actions_requires_pin(self):
         status, body = self.request("GET", "/api/actions", pin=None)
         self.assertEqual(status, 401)
