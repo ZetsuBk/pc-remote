@@ -2,12 +2,14 @@
 
 Control this PC from your phone over the home network. Open a page on your
 phone and tap **Shut down**, **Restart**, **Shut down in 15 / 30 / 60 min**,
-**Shut down at a set time**, or **Cancel**.
+**Shut down at a set time**, or **Cancel**, or look at the PC's screens
+to check whether something has finished.
 
 You can add more features later: put a Python file in `plugins/` and a new
 button shows up on the page. See [Adding a feature](#adding-a-feature).
 
-- Needs only Python 3.9+ (no extra packages).
+- Needs Python 3.9+. The screen view also uses Pillow, which `install.ps1`
+  installs (from `requirements.txt`).
 - Starts by itself when you log in to Windows. No window is shown.
 - Protected by a PIN, and works only on your home network.
 
@@ -32,6 +34,18 @@ PIN. Then use the browser's **Add to Home screen** option, so it opens like an a
 
 **Change the PIN:** `.\install.ps1 -ResetPin`
 **Remove it:** `.\uninstall.ps1` (add `-Purge` to also delete the PIN and logs)
+
+## Screen view
+
+In the **Screen** section, tap **Show screen**. The picture refreshes about once a
+second while it's open. Pick **Main** or **Left** to switch monitors. Tap the
+picture to see it at full size (drag to scroll), and tap again to fit it.
+It stops updating when you tap **Hide screen** or leave the page.
+
+- It's view-only: you can't click or type through it.
+- If the screensaver is on, opening the view closes it (your monitors turn on).
+- If the PC is locked (Win+L), the picture can't be taken and the page says so.
+- Each picture is about 250 KB, so leaving it open uses Wi-Fi data, not mobile data.
 
 ## Good to know
 
@@ -70,6 +84,10 @@ Then run `install.ps1` again to restart PC Remote, and reload the page on your p
 - Input types: `number` (with `min`, `max`, `presets`, `unit`), `time` (HH:MM),
   `text`, and `choice` (with `choices=[...]`). Values arrive already checked.
 - `@remote.status` functions add lines to the status box at the top.
+- `@remote.image(id, label, group=..., params=[...], refresh=1.0)` adds a picture
+  the page can show and refresh. The function returns `(jpeg_or_png_bytes, "image/jpeg")`.
+  See `plugins/screen.py`.
+- A plugin that needs a package: add it to `requirements.txt`.
 
 ## Development
 
@@ -86,5 +104,5 @@ Layout:
 | `pcremote/auth.py` | PIN hashing and wrong-PIN lockout |
 | `pcremote/config.py` | `config.json` settings (not committed) |
 | `pcremote/static/index.html` | the phone page |
-| `plugins/` | features (`power.py` = shutdown/restart) |
+| `plugins/` | features (`power.py` = shutdown/restart, `screen.py` = screen view) |
 | `run.pyw` | started at login, with no window |

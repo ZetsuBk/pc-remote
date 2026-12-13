@@ -29,6 +29,18 @@ $pythonw = Join-Path (Split-Path $python) 'pythonw.exe'
 if (-not (Test-Path $pythonw)) { throw "pythonw.exe not found next to $python." }
 Write-Host "    $python ($version)"
 
+# --- Packages for plugins ---------------------------------------------------------
+Step 'Installing extra packages (Pillow, for the screen view)'
+$ErrorActionPreference = 'Continue'   # pip writes notices to stderr; don't treat them as failures
+& $python -m pip --version *> $null
+if ($LASTEXITCODE -ne 0) { & $python -m ensurepip --upgrade *> $null }
+& $python -m pip install -r (Join-Path $Root 'requirements.txt') --disable-pip-version-check -q
+$pipOk = ($LASTEXITCODE -eq 0)
+$ErrorActionPreference = 'Stop'
+if (-not $pipOk) {
+    Write-Warning 'Could not install Pillow. Everything works except the screen view. Check the internet connection and run install.ps1 again.'
+}
+
 # --- PIN ------------------------------------------------------------------
 Push-Location $Root
 try {

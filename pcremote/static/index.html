@@ -48,6 +48,14 @@
   #pin-screen { display: grid; gap: 12px; margin-top: 18vh; }
   #pin { text-align: center; font-size: 24px; letter-spacing: .3em; }
   .error { color: var(--danger); min-height: 1.4em; text-align: center; }
+  .pickers { margin-top: 8px; display: grid; gap: 8px; }
+  .seg.on { background: var(--accent); color: #fff; font-weight: 600; }
+  .shot { margin-top: 12px; border-radius: 10px; background: #000; overflow: hidden; }
+  .shot img { display: block; max-width: 100%; max-height: 70vh; width: auto; height: auto; margin: 0 auto; }
+  .shot.full { overflow: auto; max-height: 75vh; }
+  .shot.full img { max-width: none; max-height: none; }
+  .caption { font-size: 13px; color: var(--muted); margin-top: 6px; text-align: center; }
+  .caption.bad { color: var(--danger); }
   #toast { position: fixed; left: 16px; right: 16px; bottom: max(16px, env(safe-area-inset-bottom)); max-width: 448px;
     margin: 0 auto; padding: 14px 16px; border-radius: 12px; background: #2b303b; color: var(--text);
     box-shadow: 0 8px 24px rgba(0,0,0,.4); transition: opacity .2s; opacity: 0; pointer-events: none; }
@@ -119,8 +127,27 @@ async function api(path, options = {}) {
   return data;
 }
 
+async function apiImage(path) {
+  let res;
+  try {
+    res = await fetch(path, { headers: { "X-PIN": pin } });
+  } catch {
+    throw new Error("Can't reach the PC. Is it on?");
+  }
+  if (res.ok) return res.blob();
+  let data = {};
+  try { data = await res.json(); } catch {}
+  if (res.status === 401 || res.status === 429) throw new AuthError(data.error || "Wrong PIN");
+  throw new Error(data.error || `Error ${res.status}`);
+}
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const imageStoppers = new Set();
+function stopAllImages() { for (const stop of [...imageStoppers]) stop(); }
+
 function showPinScreen(message = "") {
   clearInterval(statusTimer);
+  stopAllImages();
   $("app").classList.add("hidden");
   $("lock").classList.add("hidden");
   $("pin-screen").classList.remove("hidden");
@@ -229,22 +256,110 @@ function renderAction(action) {
   return wrap;
 }
 
+function renderImage(view) {
+  const wrap = el("div", { class: "action" });
+  const params = {};
+  for (const p of view.params) params[p.name] = p.default ?? (p.choices || [])[0] ?? "";
+  let open = false, gen = 0, url = null;
+
+  const toggle = el("button", { class: "primary full", type: "button" }, `Show ${view.label.toLowerCase()}`);
+  const pickers = el("div", { class: "pickers hidden" });
+  for (const p of view.params.filter((p) => p.type === "choice")) {
+    const row = el("div", { class: "row" });
+    const buttons = p.choices.map((c) => {
+      const b = el("button", { type: "button", class: "seg" + (c === params[p.name] ? " on" : "") }, c);
+      b.addEventListener("click", () => {
+        params[p.name] = c;
+        buttons.forEach((x) => x.classList.toggle("on", x === b));
+        if (open) start();
+      });
+      return b;
+    });
+    row.append(...buttons);
+    pickers.append(row);
+  }
+  const img = el("img", { alt: view.label });
+  const box = el("div", { class: "shot hidden" }, img);
+  const caption = el("div", { class: "caption hidden" });
+  img.addEventListener("click", () => box.classList.toggle("full"));
+
+  async function loop(myGen) {
+    while (open && myGen === gen) {
+      if (!document.hidden) {
+        try {
+          const blob = await apiImage(`/api/image/${encodeURIComponent(view.id)}?${new URLSearchParams(params)}`);
+          if (!open || myGen !== gen) return;
+          const next = URL.createObjectURL(blob);
+          const pre = new Image();
+          pre.src = next;
+          try { await pre.decode(); } catch {}
+          if (!open || myGen !== gen) { URL.revokeObjectURL(next); return; }
+          img.src = next;
+          if (url) URL.revokeObjectURL(url);
+          url = next;
+          box.classList.remove("hidden");
+          caption.textContent = `Updated ${new Date().toLocaleTimeString()} · tap picture to zoom`;
+          caption.classList.remove("bad");
+        } catch (err) {
+          if (err instanceof AuthError) { stop(); handleError(err); return; }
+          caption.textContent = err.message;
+          caption.classList.add("bad");
+          await sleep(2000);
+        }
+      }
+      await sleep(view.refresh * 1000);
+    }
+  }
+
+  function start() {
+    open = true;
+    gen += 1;
+    imageStoppers.add(stop);
+    toggle.textContent = `Hide ${view.label.toLowerCase()}`;
+    toggle.className = "full";
+    pickers.classList.remove("hidden");
+    caption.classList.remove("hidden");
+    caption.classList.remove("bad");
+    caption.textContent = "Loading…";
+    loop(gen);
+  }
+
+  function stop() {
+    open = false;
+    gen += 1;
+    imageStoppers.delete(stop);
+    toggle.textContent = `Show ${view.label.toLowerCase()}`;
+    toggle.className = "primary full";
+    [pickers, box, caption].forEach((x) => x.classList.add("hidden"));
+    box.classList.remove("full");
+    img.removeAttribute("src");
+    if (url) { URL.revokeObjectURL(url); url = null; }
+  }
+
+  toggle.addEventListener("click", () => (open ? stop() : start()));
+  wrap.append(toggle, pickers, box, caption);
+  return wrap;
+}
+
 async function loadApp() {
-  let actions;
+  let actions, images;
   try {
-    ({ actions } = await api("/api/actions"));
+    ({ actions, images = [] } = await api("/api/actions"));
   } catch (err) {
     handleError(err);
     if (!(err instanceof AuthError)) showPinScreen(err.message);
     return;
   }
+  stopAllImages();
   const groups = new Map();
-  for (const a of actions) {
-    if (!groups.has(a.group)) groups.set(a.group, []);
-    groups.get(a.group).push(a);
-  }
-  $("groups").replaceChildren(...[...groups].map(([name, list]) =>
-    el("section", { class: "card" }, el("h2", {}, name), ...list.map(renderAction))));
+  const add = (group, node) => {
+    if (!groups.has(group)) groups.set(group, []);
+    groups.get(group).push(node);
+  };
+  for (const a of actions) add(a.group, renderAction(a));
+  for (const v of images) add(v.group, renderImage(v));
+  $("groups").replaceChildren(...[...groups].map(([name, nodes]) =>
+    el("section", { class: "card" }, el("h2", {}, name), ...nodes)));
   $("pin-screen").classList.add("hidden");
   $("app").classList.remove("hidden");
   $("lock").classList.remove("hidden");
