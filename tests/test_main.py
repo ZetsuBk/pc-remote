@@ -1,4 +1,5 @@
 import io
+import os
 import tempfile
 import unittest
 from contextlib import redirect_stderr
@@ -29,6 +30,16 @@ class MainTests(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertEqual(cfg.port, 9001)
         self.assertTrue(verify_pin("4321", cfg.pin_hash))
+
+    def test_ask_pin_uses_window_when_stdin_is_nul(self):
+        # On Windows the NUL device reports isatty() == True, but there is no console to type in.
+        with open(os.devnull) as nul, \
+                mock.patch.object(entry.sys, "stdin", nul), \
+                mock.patch.object(entry, "_ask_pin_console", return_value="console") as console, \
+                mock.patch.object(entry, "_ask_pin_window", return_value="window") as window:
+            self.assertEqual(entry.ask_pin(), "window")
+        console.assert_not_called()
+        window.assert_called_once()
 
     def test_unknown_command_exits_2(self):
         with redirect_stderr(io.StringIO()):

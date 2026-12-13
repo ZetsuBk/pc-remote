@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import getpass
 import logging
+import os
 import sys
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
@@ -86,9 +87,30 @@ def _ask_pin_window() -> str:
         root.destroy()
 
 
+def _stdin_is_console() -> bool:
+    """True only if someone can type into stdin.
+
+    On Windows the NUL device claims isatty() == True, so also ask Windows
+    whether stdin is a real console.
+    """
+    if sys.stdin is None or not sys.stdin.isatty():
+        return False
+    if os.name != "nt":
+        return True
+    import ctypes
+    import msvcrt
+
+    try:
+        handle = msvcrt.get_osfhandle(sys.stdin.fileno())
+    except (OSError, ValueError):
+        return False
+    mode = ctypes.c_ulong()
+    return bool(ctypes.windll.kernel32.GetConsoleMode(handle, ctypes.byref(mode)))
+
+
 def ask_pin() -> str:
     """Ask for a new PIN in the terminal, or in a small window if there is none."""
-    if sys.stdin is not None and sys.stdin.isatty():
+    if _stdin_is_console():
         return _ask_pin_console()
     return _ask_pin_window()
 
