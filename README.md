@@ -37,10 +37,10 @@ PIN. Then use the browser's **Add to Home screen** option, so it opens like an a
 
 ## Screen view
 
-In the **Screen** section, tap **Show screen**. The picture refreshes about once a
-second while it's open. Pick **Main** or **Left** to switch monitors. Tap the
-picture to see it at full size (drag to scroll), and tap again to fit it.
-It stops updating when you tap **Hide screen** or leave the page.
+Open the **Screen** tab. The picture refreshes about once a second while the tab
+is open. Pick **Main** or **Left** to switch monitors. Tap the picture (or
+**Full screen**) to fill the phone, and tap again to zoom to full size.
+It stops updating when you switch tabs or leave the page.
 
 - It's view-only: you can't click or type through it.
 - If the screensaver is on, opening the view closes it (your monitors turn on).
@@ -80,7 +80,11 @@ def register(remote):
 
 Then run `install.ps1` again to restart PC Remote, and reload the page on your phone.
 
-- `confirm="..."` asks before running. `danger=True` makes the button red.
+- Each feature group gets its own tab at the bottom of the page.
+- `confirm="..."` asks before running. `danger=True` makes the icon red.
+- `icon="..."` picks an icon: power, restart, clock, monitor, lock, x, bolt.
+- `listed=False` hides an action from the page; a status line can still offer it
+  as a button (that's how **Cancel** shows up only when a shutdown is scheduled).
 - Input types: `number` (with `min`, `max`, `presets`, `unit`), `time` (HH:MM),
   `text`, and `choice` (with `choices=[...]`). Values arrive already checked.
 - `@remote.status` functions add lines to the status box at the top.

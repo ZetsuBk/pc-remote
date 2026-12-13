@@ -16,6 +16,12 @@ from .registry import ParamError, Registry, UnknownAction
 log = logging.getLogger("pcremote.server")
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
+STATIC_TYPES = {
+    ".html": "text/html; charset=utf-8",
+    ".png": "image/png",
+    ".svg": "image/svg+xml",
+    ".webmanifest": "application/manifest+json",
+}
 MAX_BODY = 64 * 1024
 MAX_DRAIN = 1024 * 1024
 
@@ -41,7 +47,10 @@ def make_server(cfg: Config, registry: Registry, lockout: Lockout | None = None,
                 static_dir: Path = STATIC_DIR) -> ThreadingHTTPServer:
     lockout = lockout or Lockout()
     pin_checker = PinChecker(cfg.pin_hash)
-    index_path = Path(static_dir) / "index.html"
+    # Only files that sit directly in static_dir with a known type, matched by exact name.
+    static_files = {"/" + p.name: p for p in Path(static_dir).iterdir()
+                    if p.is_file() and p.suffix in STATIC_TYPES}
+    static_files["/"] = Path(static_dir) / "index.html"
 
     class Handler(BaseHTTPRequestHandler):
         server_version = "PCRemote"
@@ -131,8 +140,9 @@ def make_server(cfg: Config, registry: Registry, lockout: Lockout | None = None,
             url = urlsplit(self.path)
             path = url.path
             try:
-                if path in ("/", "/index.html"):
-                    self._send(200, index_path.read_bytes(), "text/html; charset=utf-8")
+                if path in static_files:
+                    file = static_files[path]
+                    self._send(200, file.read_bytes(), STATIC_TYPES[file.suffix])
                 elif path == "/api/actions":
                     self._require_pin()
                     self._json(200, {"actions": registry.list_actions(), "images": registry.list_images()})

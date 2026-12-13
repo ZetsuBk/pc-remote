@@ -31,6 +31,14 @@ class RegistryTests(unittest.TestCase):
         self.assertFalse(actions[0]["danger"])
         self.assertIsNone(actions[0]["confirm"])
 
+    def test_action_icon_and_listed_flags(self):
+        self.reg.action("a", "A")(self._echo)
+        self.reg.action("b", "B", icon="power", listed=False)(self._echo)
+        a, b = self.reg.list_actions()
+        self.assertEqual((a["icon"], a["listed"]), (None, True))
+        self.assertEqual((b["icon"], b["listed"]), ("power", False))
+        self.assertEqual(self.reg.run("b", {}), "done")  # unlisted actions still run
+
     def test_run_coerces_number_and_calls_handler(self):
         self.reg.action("a", "A", params=[Param("minutes", "Minutes", "number", min=1, max=1440)])(self._echo)
         self.assertEqual(self.reg.run("a", {"minutes": "30"}), "done")
@@ -135,6 +143,7 @@ class ImageTests(unittest.TestCase):
         self.assertEqual(images[0]["label"], "Camera")
         self.assertEqual(images[0]["group"], "Cams")
         self.assertEqual(images[0]["refresh"], 2.5)
+        self.assertIsNone(images[0]["icon"])
         self.assertEqual(images[0]["params"][0]["choices"], ["a", "b"])
 
     def test_render_coerces_params(self):

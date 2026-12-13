@@ -75,6 +75,21 @@ class ServerTests(unittest.TestCase):
         self.assertEqual(resp.getheader("X-Frame-Options"), "DENY")
         self.assertIn("frame-ancestors 'none'", resp.getheader("Content-Security-Policy", ""))
 
+    def test_home_screen_icon_and_manifest_served(self):
+        resp, body = self.raw_get("/apple-touch-icon.png", pin=None)
+        self.assertEqual(resp.status, 200)
+        self.assertEqual(resp.getheader("Content-Type"), "image/png")
+        self.assertTrue(body.startswith(b"\x89PNG"))
+        resp, body = self.raw_get("/manifest.webmanifest", pin=None)
+        self.assertEqual(resp.status, 200)
+        self.assertEqual(json.loads(body)["start_url"], "/")
+
+    def test_only_known_static_files_served(self):
+        for path in ("/config.json", "/../config.json", "/%2e%2e/config.json", "/server.py", "/static/index.html"):
+            with self.subTest(path=path):
+                resp, _ = self.raw_get(path, pin=None)
+                self.assertEqual(resp.status, 404)
+
     def test_actions_requires_pin(self):
         status, body = self.request("GET", "/api/actions", pin=None)
         self.assertEqual(status, 401)

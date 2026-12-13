@@ -126,7 +126,7 @@ def register(remote, grab=ImageGrab.grab, monitors=list_monitors,
     names = name_monitors(monitors()) or ["Main"]
     choices = ["Main"] + [n for n in names if n != "Main"]
 
-    @remote.image("screen.view", "Screen", group="Screen", refresh=1.0,
+    @remote.image("screen.view", "Screen", group="Screen", refresh=1.0, icon="monitor",
                   params=[Param("screen", "Screen", "choice", default="Main", choices=choices)])
     def view(screen):
         current = monitors()

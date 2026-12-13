@@ -3,182 +3,305 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0f1115">
+<meta name="theme-color" content="#0b0c0f" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f2f3f5" media="(prefers-color-scheme: light)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="PC Remote">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%234f8cff' d='M13 3h-2v10h2V3zm4.83 2.17-1.42 1.42A6.92 6.92 0 0 1 19 12a7 7 0 1 1-11.42-5.42L6.17 5.17A9 9 0 1 0 21 12a8.96 8.96 0 0 0-3.17-6.83z'/%3E%3C/svg%3E">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="icon" href="/icon-192.png">
 <title>PC Remote</title>
 <style>
   :root {
-    --bg: #0f1115; --card: #181b22; --line: #262a33; --text: #e8eaed; --muted: #9aa0a6;
-    --accent: #4f8cff; --danger: #e5484d; --ok: #30a46c; --radius: 14px;
+    color-scheme: dark light;
+    --bg: #0b0c0f; --surface: #16181d; --surface-2: #20242b; --line: #2a2f38;
+    --text: #f1f3f5; --muted: #98a2ad; --accent: #3b82f6; --accent-soft: rgba(59,130,246,.16);
+    --danger: #ef4444; --ok: #22c55e;
+    --radius: 16px; --tabbar: 64px;
+    --top: env(safe-area-inset-top, 0px); --bottom: env(safe-area-inset-bottom, 0px);
   }
-  * { box-sizing: border-box; }
+  @media (prefers-color-scheme: light) {
+    :root { --bg: #f2f3f5; --surface: #ffffff; --surface-2: #eceef2; --line: #dfe3e8;
+            --text: #111418; --muted: #5f6b7a; --accent-soft: rgba(59,130,246,.12); }
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; background: var(--bg); color: var(--text);
-    font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-  body { padding: max(16px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom)); }
-  main { max-width: 480px; margin: 0 auto; }
-  header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
-  h1 { font-size: 22px; margin: 0; }
-  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 0 0 12px; }
-  .hidden { display: none !important; }
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; margin-bottom: 16px; }
-  .status { display: grid; gap: 6px; }
-  .status-row { display: flex; justify-content: space-between; gap: 12px; }
-  .status-row span:first-child { color: var(--muted); }
-  .action + .action { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
-  .action-label { font-weight: 600; margin-bottom: 8px; }
-  button { font: inherit; border: 0; border-radius: 12px; padding: 14px 16px; min-height: 52px;
-    background: #262b36; color: var(--text); cursor: pointer; touch-action: manipulation; }
-  button:active { transform: scale(.98); }
+    font: 16px/1.35 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer;
+    touch-action: manipulation; user-select: none; -webkit-user-select: none; }
   button:disabled { opacity: .5; }
-  button.primary { background: var(--accent); color: #fff; font-weight: 600; }
-  button.danger { background: var(--danger); color: #fff; font-weight: 600; }
-  button.link { background: none; min-height: auto; padding: 6px 0; color: var(--muted); }
-  .full { width: 100%; }
-  .row { display: flex; gap: 8px; flex-wrap: wrap; }
-  .row > * { flex: 1 1 0; min-width: 0; }
-  input, select { font: inherit; width: 100%; min-height: 52px; padding: 12px 14px; border-radius: 12px;
-    border: 1px solid var(--line); background: #0b0d11; color: var(--text); }
-  input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
-  .form { display: grid; gap: 8px; }
-  .row + .form { margin-top: 8px; }
-  .form label { font-size: 14px; color: var(--muted); }
-  #pin-screen { display: grid; gap: 12px; margin-top: 18vh; }
-  #pin { text-align: center; font-size: 24px; letter-spacing: .3em; }
-  .error { color: var(--danger); min-height: 1.4em; text-align: center; }
-  .pickers { margin-top: 8px; display: grid; gap: 8px; }
-  .seg.on { background: var(--accent); color: #fff; font-weight: 600; }
-  .shot { margin-top: 12px; border-radius: 10px; background: #000; overflow: hidden; }
-  .shot img { display: block; max-width: 100%; max-height: 70vh; width: auto; height: auto; margin: 0 auto; }
-  .shot.full { overflow: auto; max-height: 75vh; }
-  .shot.full img { max-width: none; max-height: none; }
-  .caption { font-size: 13px; color: var(--muted); margin-top: 6px; text-align: center; }
-  .caption.bad { color: var(--danger); }
-  #toast { position: fixed; left: 16px; right: 16px; bottom: max(16px, env(safe-area-inset-bottom)); max-width: 448px;
-    margin: 0 auto; padding: 14px 16px; border-radius: 12px; background: #2b303b; color: var(--text);
-    box-shadow: 0 8px 24px rgba(0,0,0,.4); transition: opacity .2s; opacity: 0; pointer-events: none; }
-  #toast.show { opacity: 1; }
+  .hidden { display: none !important; }
+  .ic { display: inline-flex; width: 24px; height: 24px; flex: none; }
+  .ic svg { width: 100%; height: 100%; }
+
+  /* --- PIN ----------------------------------------------------------------- */
+  #pin-view { min-height: 100dvh; display: grid; place-items: center; padding: calc(24px + var(--top)) 24px calc(24px + var(--bottom)); }
+  .pin-box { width: 100%; max-width: 340px; display: grid; gap: 14px; text-align: center; }
+  .pin-logo { width: 72px; height: 72px; margin: 0 auto 4px; border-radius: 20px; background: var(--surface);
+    display: grid; place-items: center; color: var(--accent); }
+  .pin-logo .ic { width: 36px; height: 36px; }
+  .pin-box h1 { margin: 0; font-size: 24px; }
+  .pin-box p { margin: 0 0 6px; color: var(--muted); }
+  #pin { width: 100%; height: 60px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface);
+    color: var(--text); font-size: 28px; text-align: center; letter-spacing: .35em; }
+  #pin:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .error { color: var(--danger); min-height: 1.35em; }
+
+  /* --- App shell ----------------------------------------------------------- */
+  .topbar { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 10px;
+    padding: calc(10px + var(--top)) 16px 10px; background: var(--bg); }
+  .topbar h1 { font-size: 20px; margin: 0; flex: 1; }
+  .conn { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted);
+    padding: 6px 10px; border-radius: 999px; background: var(--surface); }
+  .conn::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); }
+  .conn.off::before { background: var(--danger); }
+  .icon-btn { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; color: var(--muted); background: var(--surface); }
+  .icon-btn .ic { width: 20px; height: 20px; }
+  main { padding: 4px 16px calc(var(--tabbar) + var(--bottom) + 24px); max-width: 560px; margin: 0 auto; }
+  main.no-tabs { padding-bottom: calc(var(--bottom) + 24px); }
+
+  /* --- Status banners ------------------------------------------------------ */
+  #banners { display: grid; gap: 10px; margin-bottom: 14px; }
+  #banners:empty { display: none; }
+  .banner { display: flex; align-items: center; gap: 12px; padding: 12px 12px 12px 14px; border-radius: var(--radius);
+    background: var(--surface); }
+  .banner.active { background: var(--accent-soft); }
+  .banner.active > .ic { color: var(--accent); }
+  .banner-text { flex: 1; min-width: 0; }
+  .banner-label { font-size: 13px; color: var(--muted); }
+  .banner-value { font-weight: 600; }
+  .banner-btn { padding: 10px 16px; border-radius: 12px; background: var(--surface); font-weight: 600; min-height: 44px; }
+
+  /* --- Tiles and chips ----------------------------------------------------- */
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: 10px; }
+  .tile { min-height: 104px; padding: 14px 10px; border-radius: var(--radius); background: var(--surface);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; font-weight: 600; }
+  .tile .ic { width: 30px; height: 30px; color: var(--accent); }
+  .tile.danger .ic { color: var(--danger); }
+  .tile:active, .chip:active, .seg button:active { transform: scale(.97); }
+  .section { margin-top: 22px; }
+  .section-title { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; color: var(--muted); margin: 0 4px 10px; }
+  .section-title .ic { width: 18px; height: 18px; }
+  .chips { display: grid; grid-template-columns: repeat(auto-fit, minmax(62px, 1fr)); gap: 8px; }
+  .chip { min-height: 52px; border-radius: 14px; background: var(--surface); font-weight: 600; font-size: 15px; padding: 0 2px; white-space: nowrap; }
+  .chip.more { color: var(--accent); }
+
+  /* --- Screen view --------------------------------------------------------- */
+  .seg { display: flex; gap: 4px; padding: 4px; border-radius: 14px; background: var(--surface); margin-bottom: 12px; }
+  .seg button { flex: 1; min-height: 40px; border-radius: 10px; font-weight: 600; color: var(--muted); }
+  .seg button.on { background: var(--surface-2); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,.25); }
+  .frame { position: relative; border-radius: var(--radius); overflow: hidden; background: #000; min-height: 200px;
+    display: grid; place-items: center; }
+  .frame img { display: block; max-width: 100%; max-height: calc(100dvh - var(--tabbar) - var(--bottom) - 220px); width: auto; height: auto; }
+  .frame-msg { position: absolute; inset: 0; display: grid; place-items: center; padding: 20px; text-align: center;
+    color: #fff; background: rgba(0,0,0,.55); font-weight: 600; }
+  .frame-bar { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 14px; color: var(--muted); }
+  .frame-bar .caption { flex: 1; }
+  .live { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); flex: none; }
+  .live.on { background: var(--ok); animation: pulse 1.6s infinite; }
+  .live.bad { background: var(--danger); }
+  @keyframes pulse { 50% { opacity: .35; } }
+  .ghost { display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border-radius: 10px; background: var(--surface); font-weight: 600; }
+  .ghost .ic { width: 18px; height: 18px; }
+  #viewer { position: fixed; inset: 0; z-index: 30; background: #000; overflow: auto; }
+  #viewer img { display: block; width: 100vw; height: 100dvh; object-fit: contain; }
+  #viewer.zoom img { width: auto; height: auto; max-width: none; }
+  #viewer-close { position: fixed; top: calc(12px + var(--top)); right: 12px; z-index: 31; width: 44px; height: 44px;
+    border-radius: 50%; background: rgba(40,40,40,.8); color: #fff; display: grid; place-items: center; }
+  #viewer-hint { position: fixed; left: 0; right: 0; bottom: calc(14px + var(--bottom)); text-align: center; color: rgba(255,255,255,.7); font-size: 13px; pointer-events: none; }
+
+  /* --- Tab bar ------------------------------------------------------------- */
+  #tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; display: flex; justify-content: center;
+    height: calc(var(--tabbar) + var(--bottom)); padding-bottom: var(--bottom);
+    background: var(--surface); border-top: 1px solid var(--line); }
+  #tabs button { flex: 1; max-width: 180px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 4px; font-size: 12px; font-weight: 600; color: var(--muted); }
+  #tabs button.on { color: var(--accent); }
+
+  /* --- Bottom sheet -------------------------------------------------------- */
+  #sheet-backdrop { position: fixed; inset: 0; z-index: 20; background: rgba(0,0,0,.5); display: flex; align-items: flex-end; justify-content: center; }
+  .sheet { width: 100%; max-width: 560px; background: var(--surface); border-radius: 22px 22px 0 0;
+    padding: 10px 18px calc(18px + var(--bottom)); animation: up .18s ease-out; }
+  .sheet::before { content: ""; display: block; width: 40px; height: 5px; border-radius: 3px; background: var(--line); margin: 0 auto 12px; }
+  @keyframes up { from { transform: translateY(30%); opacity: .4; } }
+  .sheet form { display: grid; gap: 14px; }
+  .sheet h2 { margin: 0; font-size: 20px; }
+  .sheet p { margin: 0; color: var(--muted); }
+  .sheet label { display: grid; gap: 6px; font-size: 14px; color: var(--muted); }
+  .sheet input, .sheet select { width: 100%; height: 54px; padding: 0 14px; border-radius: 14px; border: 1px solid var(--line);
+    background: var(--bg); color: var(--text); font: inherit; font-size: 20px; }
+  .sheet input:focus, .sheet select:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .sheet-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 4px; }
+
+  .btn { min-height: 54px; border-radius: 14px; font-weight: 700; padding: 0 16px; }
+  .btn.primary { background: var(--accent); color: #fff; }
+  .btn.danger { background: var(--danger); color: #fff; }
+  .btn.plain { background: var(--surface-2); }
+
+  /* --- Toast --------------------------------------------------------------- */
+  #toast { position: fixed; left: 16px; right: 16px; z-index: 40; bottom: calc(var(--tabbar) + var(--bottom) + 12px);
+    max-width: 528px; margin: 0 auto; padding: 14px 16px; border-radius: 14px; font-weight: 600;
+    background: var(--text); color: var(--bg); box-shadow: 0 10px 30px rgba(0,0,0,.35);
+    transition: opacity .2s, transform .2s; opacity: 0; transform: translateY(8px); pointer-events: none; }
+  #toast.show { opacity: 1; transform: none; }
   #toast.bad { background: var(--danger); color: #fff; }
   #toast.good { background: var(--ok); color: #fff; }
 </style>
 </head>
 <body>
-<main>
-  <header>
-    <h1>PC Remote</h1>
-    <button id="lock" class="link hidden" type="button">Lock</button>
-  </header>
 
-  <form id="pin-screen" class="hidden" autocomplete="off">
-    <input id="pin" type="password" inputmode="numeric" placeholder="PIN" aria-label="PIN" required>
-    <button class="primary" type="submit">Unlock</button>
+<div id="pin-view" class="hidden">
+  <form id="pin-form" class="pin-box" autocomplete="off">
+    <div class="pin-logo" id="pin-logo"></div>
+    <h1>PC Remote</h1>
+    <p>Enter your PIN</p>
+    <input id="pin" type="password" inputmode="numeric" aria-label="PIN" required>
+    <button class="btn primary" type="submit">Unlock</button>
     <div id="pin-error" class="error" role="alert"></div>
   </form>
+</div>
 
-  <div id="app" class="hidden">
-    <section class="card"><h2>Status</h2><div id="status" class="status"></div></section>
-    <div id="groups"></div>
-  </div>
-</main>
+<div id="app-view" class="hidden">
+  <header class="topbar">
+    <h1>PC Remote</h1>
+    <span id="conn" class="conn">Online</span>
+    <button id="lock" class="icon-btn" type="button" aria-label="Lock"></button>
+  </header>
+  <main id="main">
+    <div id="banners"></div>
+    <div id="pages"></div>
+  </main>
+  <nav id="tabs"></nav>
+</div>
+
+<div id="sheet-backdrop" class="hidden"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
+<div id="viewer" class="hidden">
+  <img id="viewer-img" alt="Screen">
+  <button id="viewer-close" type="button" aria-label="Close"></button>
+  <div id="viewer-hint">Tap to zoom</div>
+</div>
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script>
 "use strict";
 const $ = (id) => document.getElementById(id);
 const PIN_KEY = "pcremote.pin";
+const TAB_KEY = "pcremote.tab";
+const svg = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+const ICONS = {
+  power: svg('<path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.77.04"/>'),
+  restart: svg('<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>'),
+  clock: svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
+  monitor: svg('<rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/>'),
+  lock: svg('<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>'),
+  x: svg('<path d="M18 6 6 18M6 6l12 12"/>'),
+  expand: svg('<path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/>'),
+  bolt: svg('<path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/>'),
+};
+
 let pin = localStorage.getItem(PIN_KEY) || "";
+let actionsById = new Map();
+let pages = new Map();      // group -> { tab, node, show: [], hide: [] }
+let activeGroup = null;
 let statusTimer = null;
 let toastTimer = null;
 
+// --- helpers -------------------------------------------------------------------
 function el(tag, attrs = {}, ...children) {
   const node = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs)) {
     if (k === "class") node.className = v;
-    else if (k.startsWith("on")) node.addEventListener(k.slice(2), v);
     else node.setAttribute(k, v);
   }
-  for (const c of children) node.append(c);
+  for (const c of children) if (c !== null && c !== undefined) node.append(c);
   return node;
 }
-
+function icon(name) {
+  const span = el("span", { class: "ic", "aria-hidden": "true" });
+  span.innerHTML = ICONS[name] || ICONS.bolt;   // constants only, never user data
+  return span;
+}
 function toast(message, kind = "") {
   const t = $("toast");
   t.textContent = message;
   t.className = "show " + kind;
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => (t.className = ""), 4000);
+  toastTimer = setTimeout(() => (t.className = ""), 3500);
+}
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const plainLabel = (label) => label.replace(/(…|\.\.\.)$/, "");
+function fmtPreset(value, unit) {
+  if (unit === "min" && value >= 60 && value % 60 === 0) return `${value / 60} h`;
+  return unit ? `${value} ${unit}` : String(value);
 }
 
 class AuthError extends Error {}
 
-async function api(path, options = {}) {
+async function request(path, options = {}) {
+  const headers = { "X-PIN": pin };
+  if (options.body) headers["Content-Type"] = "application/json";
   let res;
   try {
-    res = await fetch(path, { ...options, headers: { "X-PIN": pin, "Content-Type": "application/json" } });
+    res = await fetch(path, { ...options, headers });
   } catch {
     throw new Error("Can't reach the PC. Is it on?");
   }
-  let data = {};
-  try { data = await res.json(); } catch {}
-  if (res.status === 401 || res.status === 429) throw new AuthError(data.error || "Wrong PIN");
-  if (!res.ok) throw new Error(data.error || `Error ${res.status}`);
-  return data;
-}
-
-async function apiImage(path) {
-  let res;
-  try {
-    res = await fetch(path, { headers: { "X-PIN": pin } });
-  } catch {
-    throw new Error("Can't reach the PC. Is it on?");
-  }
-  if (res.ok) return res.blob();
+  if (res.ok) return res;
   let data = {};
   try { data = await res.json(); } catch {}
   if (res.status === 401 || res.status === 429) throw new AuthError(data.error || "Wrong PIN");
   throw new Error(data.error || `Error ${res.status}`);
 }
-
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const imageStoppers = new Set();
-function stopAllImages() { for (const stop of [...imageStoppers]) stop(); }
-
-function showPinScreen(message = "") {
-  clearInterval(statusTimer);
-  stopAllImages();
-  $("app").classList.add("hidden");
-  $("lock").classList.add("hidden");
-  $("pin-screen").classList.remove("hidden");
-  $("pin-error").textContent = message;
-  $("pin").value = "";
-  $("pin").focus();
-}
+const api = async (path, options) => (await request(path, options)).json();
 
 function handleError(err) {
   if (err instanceof AuthError) {
     pin = "";
     localStorage.removeItem(PIN_KEY);
-    showPinScreen(err.message);
+    showPin(err.message);
   } else {
     toast(err.message, "bad");
   }
 }
 
-async function refreshStatus() {
-  try {
-    const { status } = await api("/api/status");
-    const box = $("status");
-    box.replaceChildren(...(status.length ? status : [{ label: "PC", value: "Online" }]).map((s) =>
-      el("div", { class: "status-row" }, el("span", {}, s.label), el("span", {}, s.value))));
-  } catch (err) {
-    handleError(err);
+// --- bottom sheet ----------------------------------------------------------------
+function closeSheet() { $("sheet-backdrop").classList.add("hidden"); $("sheet").replaceChildren(); }
+function openSheet({ title, message, fields = [], okLabel, danger, onOk }) {
+  const ok = el("button", { class: "btn " + (danger ? "danger" : "primary"), type: "submit" }, okLabel);
+  const cancel = el("button", { class: "btn plain", type: "button" }, "Cancel");
+  cancel.addEventListener("click", closeSheet);
+  const form = el("form", {}, el("h2", {}, title), message ? el("p", {}, message) : null,
+    ...fields.map((f) => f.node), el("div", { class: "sheet-buttons" }, cancel, ok));
+  form.addEventListener("submit", (e) => { e.preventDefault(); closeSheet(); onOk(); });
+  $("sheet").replaceChildren(form);
+  $("sheet-backdrop").classList.remove("hidden");
+  const first = form.querySelector("input, select");
+  if (first) setTimeout(() => first.focus(), 50);
+}
+$("sheet-backdrop").addEventListener("click", (e) => { if (e.target.id === "sheet-backdrop") closeSheet(); });
+
+function fieldFor(p) {
+  let input;
+  if (p.type === "choice") {
+    input = el("select", {}, ...(p.choices || []).map((c) => el("option", { value: c }, c)));
+  } else if (p.type === "time") {
+    input = el("input", { type: "time", required: "" });
+  } else if (p.type === "number") {
+    input = el("input", { type: "number", inputmode: "numeric", required: "" });
+    if (p.min !== null) input.min = p.min;
+    if (p.max !== null) input.max = p.max;
+  } else {
+    input = el("input", { type: "text", maxlength: "200" });
   }
+  if (p.default !== null && p.default !== undefined) input.value = p.default;
+  const name = p.unit ? `${p.label} (${p.unit})` : p.label;
+  return { p, input, node: el("label", {}, name, input) };
 }
 
-async function runAction(action, params, button) {
-  if (action.confirm && !confirm(action.confirm)) return;
+// --- running actions ---------------------------------------------------------------
+async function run(action, params, button) {
   if (button) button.disabled = true;
   try {
     const { message } = await api(`/api/run/${encodeURIComponent(action.id)}`, {
@@ -192,82 +315,52 @@ async function runAction(action, params, button) {
     if (button) button.disabled = false;
   }
 }
-
-function inputFor(p) {
-  const id = `p-${Math.random().toString(36).slice(2)}`;
-  let input;
-  if (p.type === "choice") {
-    input = el("select", { id }, ...(p.choices || []).map((c) => el("option", { value: c }, c)));
-  } else if (p.type === "time") {
-    input = el("input", { id, type: "time" });
-  } else if (p.type === "number") {
-    input = el("input", { id, type: "number", inputmode: "decimal" });
-    if (p.min !== null) input.min = p.min;
-    if (p.max !== null) input.max = p.max;
-  } else {
-    input = el("input", { id, type: "text", maxlength: "200" });
-  }
-  if (p.default !== null && p.default !== undefined) input.value = p.default;
-  return { id, input };
+function confirmThenRun(action, params, button) {
+  if (!action.confirm) return run(action, params, button);
+  openSheet({ title: plainLabel(action.label), message: action.confirm, okLabel: plainLabel(action.label),
+              danger: action.danger, onOk: () => run(action, params, button) });
+}
+function openForm(action, button) {
+  const fields = action.params.map(fieldFor);
+  openSheet({ title: plainLabel(action.label), message: action.confirm, fields, okLabel: "Go", danger: action.danger,
+              onOk: () => run(action, Object.fromEntries(fields.map((f) => [f.p.name, f.input.value])), button) });
 }
 
-function renderAction(action) {
-  const wrap = el("div", { class: "action" });
-  const cls = action.danger ? "danger" : "primary";
+// --- rendering ---------------------------------------------------------------------
+const hasPresets = (a) => a.params.length === 1 && (a.params[0].presets || []).length > 0;
 
-  if (!action.params.length) {
-    const btn = el("button", { class: `${cls} full`, type: "button" }, action.label);
-    btn.addEventListener("click", () => runAction(action, {}, btn));
-    wrap.append(btn);
-    return wrap;
+function renderTile(action) {
+  const b = el("button", { class: "tile" + (action.danger ? " danger" : ""), type: "button" },
+    icon(action.icon), el("span", {}, action.label));
+  b.addEventListener("click", () => (action.params.length ? openForm(action, b) : confirmThenRun(action, {}, b)));
+  return b;
+}
+
+function renderPresets(action) {
+  const p = action.params[0];
+  const chips = el("div", { class: "chips" });
+  for (const value of p.presets) {
+    const chip = el("button", { class: "chip", type: "button" }, fmtPreset(value, p.unit));
+    chip.addEventListener("click", () => confirmThenRun(action, { [p.name]: value }, chip));
+    chips.append(chip);
   }
-
-  wrap.append(el("div", { class: "action-label" }, action.label));
-  const only = action.params.length === 1 ? action.params[0] : null;
-  if (only && only.presets && only.presets.length) {
-    const row = el("div", { class: "row" });
-    for (const value of only.presets) {
-      const btn = el("button", { type: "button" }, only.unit ? `${value} ${only.unit}` : String(value));
-      btn.addEventListener("click", () => runAction(action, { [only.name]: value }, btn));
-      row.append(btn);
-    }
-    wrap.append(row);
-  }
-
-  const form = el("form", { class: "form" });
-  const fields = action.params.map((p) => {
-    const { id, input } = inputFor(p);
-    if (!only) form.append(el("label", { for: id }, p.label));
-    return { p, input };
-  });
-  const line = el("div", { class: "row" });
-  if (only) line.append(fields[0].input);
-  else fields.forEach((f) => form.append(f.input));
-  const go = el("button", { class: cls, type: "submit" }, "Go");
-  line.append(go);
-  if (only) { go.style.flex = "0 0 88px"; fields[0].input.setAttribute("aria-label", only.label); }
-  form.append(line);
-  form.addEventListener("submit", (e) => {
-    e.preventDefault();
-    const params = Object.fromEntries(fields.map((f) => [f.p.name, f.input.value]));
-    runAction(action, params, go);
-  });
-  wrap.append(form);
-  return wrap;
+  const more = el("button", { class: "chip more", type: "button" }, "Other");
+  more.addEventListener("click", () => openForm(action, more));
+  chips.append(more);
+  return el("div", { class: "section" },
+    el("div", { class: "section-title" }, icon(action.icon), plainLabel(action.label)), chips);
 }
 
 function renderImage(view) {
-  const wrap = el("div", { class: "action" });
   const params = {};
   for (const p of view.params) params[p.name] = p.default ?? (p.choices || [])[0] ?? "";
   let open = false, gen = 0, url = null;
 
-  const toggle = el("button", { class: "primary full", type: "button" }, `Show ${view.label.toLowerCase()}`);
-  const pickers = el("div", { class: "pickers hidden" });
-  for (const p of view.params.filter((p) => p.type === "choice")) {
-    const row = el("div", { class: "row" });
+  const node = el("div", { class: "screen" });
+  for (const p of view.params.filter((x) => x.type === "choice" && (x.choices || []).length > 1)) {
+    const seg = el("div", { class: "seg" });
     const buttons = p.choices.map((c) => {
-      const b = el("button", { type: "button", class: "seg" + (c === params[p.name] ? " on" : "") }, c);
+      const b = el("button", { type: "button", class: c === params[p.name] ? "on" : "" }, c);
       b.addEventListener("click", () => {
         params[p.name] = c;
         buttons.forEach((x) => x.classList.toggle("on", x === b));
@@ -275,19 +368,30 @@ function renderImage(view) {
       });
       return b;
     });
-    row.append(...buttons);
-    pickers.append(row);
+    seg.append(...buttons);
+    node.append(seg);
   }
   const img = el("img", { alt: view.label });
-  const box = el("div", { class: "shot hidden" }, img);
-  const caption = el("div", { class: "caption hidden" });
-  img.addEventListener("click", () => box.classList.toggle("full"));
+  const msg = el("div", { class: "frame-msg" }, "Loading…");
+  const frame = el("div", { class: "frame" }, img, msg);
+  const live = el("span", { class: "live" });
+  const caption = el("span", { class: "caption" }, "");
+  const full = el("button", { class: "ghost", type: "button" }, icon("expand"), "Full screen");
+  node.append(frame, el("div", { class: "frame-bar" }, live, caption, full));
+  const openViewer = () => {
+    if (!url) return;
+    $("viewer-img").src = url;
+    $("viewer").classList.remove("hidden", "zoom");
+  };
+  frame.addEventListener("click", openViewer);
+  full.addEventListener("click", openViewer);
 
   async function loop(myGen) {
     while (open && myGen === gen) {
       if (!document.hidden) {
         try {
-          const blob = await apiImage(`/api/image/${encodeURIComponent(view.id)}?${new URLSearchParams(params)}`);
+          const res = await request(`/api/image/${encodeURIComponent(view.id)}?${new URLSearchParams(params)}`);
+          const blob = await res.blob();
           if (!open || myGen !== gen) return;
           const next = URL.createObjectURL(blob);
           const pre = new Image();
@@ -295,80 +399,154 @@ function renderImage(view) {
           try { await pre.decode(); } catch {}
           if (!open || myGen !== gen) { URL.revokeObjectURL(next); return; }
           img.src = next;
+          if (!$("viewer").classList.contains("hidden")) $("viewer-img").src = next;
           if (url) URL.revokeObjectURL(url);
           url = next;
-          box.classList.remove("hidden");
-          caption.textContent = `Updated ${new Date().toLocaleTimeString()} · tap picture to zoom`;
-          caption.classList.remove("bad");
+          msg.classList.add("hidden");
+          live.className = "live on";
+          caption.textContent = "Live · " + new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
         } catch (err) {
           if (err instanceof AuthError) { stop(); handleError(err); return; }
-          caption.textContent = err.message;
-          caption.classList.add("bad");
+          msg.textContent = err.message;
+          msg.classList.remove("hidden");
+          live.className = "live bad";
+          caption.textContent = "Retrying…";
           await sleep(2000);
         }
       }
       await sleep(view.refresh * 1000);
     }
   }
-
   function start() {
     open = true;
     gen += 1;
-    imageStoppers.add(stop);
-    toggle.textContent = `Hide ${view.label.toLowerCase()}`;
-    toggle.className = "full";
-    pickers.classList.remove("hidden");
-    caption.classList.remove("hidden");
-    caption.classList.remove("bad");
-    caption.textContent = "Loading…";
+    if (!url) { msg.textContent = "Loading…"; msg.classList.remove("hidden"); }
     loop(gen);
   }
-
   function stop() {
     open = false;
     gen += 1;
-    imageStoppers.delete(stop);
-    toggle.textContent = `Show ${view.label.toLowerCase()}`;
-    toggle.className = "primary full";
-    [pickers, box, caption].forEach((x) => x.classList.add("hidden"));
-    box.classList.remove("full");
-    img.removeAttribute("src");
-    if (url) { URL.revokeObjectURL(url); url = null; }
+    live.className = "live";
+    caption.textContent = "Paused";
   }
+  return { node, start, stop };
+}
 
-  toggle.addEventListener("click", () => (open ? stop() : start()));
-  wrap.append(toggle, pickers, box, caption);
-  return wrap;
+function renderBanners(items) {
+  $("banners").replaceChildren(...items.filter((s) => s.active !== false).map((s) => {
+    const banner = el("div", { class: "banner" + (s.active ? " active" : "") }, icon(s.icon),
+      el("div", { class: "banner-text" }, el("div", { class: "banner-label" }, s.label), el("div", { class: "banner-value" }, s.value)));
+    const action = s.action && actionsById.get(s.action.id);
+    if (action) {
+      const b = el("button", { class: "banner-btn", type: "button" }, s.action.label);
+      b.addEventListener("click", () => confirmThenRun(action, {}, b));
+      banner.append(b);
+    }
+    return banner;
+  }));
+}
+
+async function refreshStatus() {
+  try {
+    const { status } = await api("/api/status");
+    renderBanners(status);
+    $("conn").textContent = "Online";
+    $("conn").classList.remove("off");
+  } catch (err) {
+    if (err instanceof AuthError) return handleError(err);
+    $("conn").textContent = "Offline";
+    $("conn").classList.add("off");
+  }
+}
+
+function selectTab(group) {
+  if (!pages.has(group)) group = pages.keys().next().value;
+  if (activeGroup && activeGroup !== group) {
+    const old = pages.get(activeGroup);
+    old.node.classList.add("hidden");
+    old.tab.classList.remove("on");
+    old.hide.forEach((f) => f());
+  }
+  const page = pages.get(group);
+  page.node.classList.remove("hidden");
+  page.tab.classList.add("on");
+  if (activeGroup !== group) page.show.forEach((f) => f());
+  activeGroup = group;
+  localStorage.setItem(TAB_KEY, group);
+  window.scrollTo(0, 0);
+}
+
+function stopPages() {
+  for (const p of pages.values()) p.hide.forEach((f) => f());
+  activeGroup = null;
 }
 
 async function loadApp() {
-  let actions, images;
+  let data;
   try {
-    ({ actions, images = [] } = await api("/api/actions"));
+    data = await api("/api/actions");
   } catch (err) {
-    handleError(err);
-    if (!(err instanceof AuthError)) showPinScreen(err.message);
-    return;
+    if (err instanceof AuthError) return handleError(err);
+    return showPin(err.message);
   }
-  stopAllImages();
+  stopPages();
+  const { actions, images = [] } = data;
+  actionsById = new Map(actions.map((a) => [a.id, a]));
+  const listed = actions.filter((a) => a.listed !== false);
+
+  // One tab per group, in the order the plugins registered them.
   const groups = new Map();
-  const add = (group, node) => {
-    if (!groups.has(group)) groups.set(group, []);
-    groups.get(group).push(node);
-  };
-  for (const a of actions) add(a.group, renderAction(a));
-  for (const v of images) add(v.group, renderImage(v));
-  $("groups").replaceChildren(...[...groups].map(([name, nodes]) =>
-    el("section", { class: "card" }, el("h2", {}, name), ...nodes)));
-  $("pin-screen").classList.add("hidden");
-  $("app").classList.remove("hidden");
-  $("lock").classList.remove("hidden");
+  for (const item of [...listed, ...images]) {
+    if (!groups.has(item.group)) groups.set(item.group, { icon: item.icon, images: [], actions: [] });
+  }
+  images.forEach((v) => groups.get(v.group).images.push(v));
+  listed.forEach((a) => groups.get(a.group).actions.push(a));
+
+  pages = new Map();
+  const pageNodes = [], tabNodes = [];
+  for (const [name, g] of groups) {
+    const node = el("section", { class: "page hidden" });
+    const show = [], hide = [];
+    for (const v of g.images) { const r = renderImage(v); node.append(r.node); show.push(r.start); hide.push(r.stop); }
+    const tiles = g.actions.filter((a) => !hasPresets(a));
+    if (tiles.length) node.append(el("div", { class: "tiles" }, ...tiles.map(renderTile)));
+    g.actions.filter(hasPresets).forEach((a) => node.append(renderPresets(a)));
+    const tab = el("button", { type: "button" }, icon(g.icon), name);
+    tab.addEventListener("click", () => selectTab(name));
+    pages.set(name, { tab, node, show, hide });
+    pageNodes.push(node);
+    tabNodes.push(tab);
+  }
+  $("pages").replaceChildren(...pageNodes);
+  $("tabs").replaceChildren(...tabNodes);
+  $("tabs").classList.toggle("hidden", pages.size < 2);
+  $("main").classList.toggle("no-tabs", pages.size < 2);
+
+  $("pin-view").classList.add("hidden");
+  $("app-view").classList.remove("hidden");
+  if (pages.size) selectTab(localStorage.getItem(TAB_KEY));
   refreshStatus();
   clearInterval(statusTimer);
-  statusTimer = setInterval(() => { if (!document.hidden) refreshStatus(); }, 15000);
+  statusTimer = setInterval(() => { if (!document.hidden) refreshStatus(); }, 10000);
 }
 
-$("pin-screen").addEventListener("submit", (e) => {
+function showPin(message = "") {
+  clearInterval(statusTimer);
+  stopPages();
+  closeSheet();
+  $("viewer").classList.add("hidden");
+  $("app-view").classList.add("hidden");
+  $("pin-view").classList.remove("hidden");
+  $("pin-error").textContent = message;
+  $("pin").value = "";
+  $("pin").focus();
+}
+
+// --- wiring --------------------------------------------------------------------------
+$("pin-logo").append(icon("power"));
+$("lock").append(icon("lock"));
+$("viewer-close").append(icon("x"));
+$("pin-form").addEventListener("submit", (e) => {
   e.preventDefault();
   pin = $("pin").value;
   localStorage.setItem(PIN_KEY, pin);
@@ -377,13 +555,20 @@ $("pin-screen").addEventListener("submit", (e) => {
 $("lock").addEventListener("click", () => {
   pin = "";
   localStorage.removeItem(PIN_KEY);
-  showPinScreen();
+  showPin();
+});
+$("viewer").addEventListener("click", (e) => {
+  if (e.target.closest("#viewer-close")) $("viewer").classList.add("hidden");
+  else $("viewer").classList.toggle("zoom");
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") { closeSheet(); $("viewer").classList.add("hidden"); }
 });
 document.addEventListener("visibilitychange", () => {
-  if (!document.hidden && pin && !$("app").classList.contains("hidden")) refreshStatus();
+  if (!document.hidden && pin && !$("app-view").classList.contains("hidden")) refreshStatus();
 });
 
-if (pin) loadApp(); else showPinScreen();
+if (pin) loadApp(); else showPin();
 </script>
 </body>
 </html>

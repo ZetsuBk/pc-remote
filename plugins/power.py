@@ -47,27 +47,27 @@ def register(remote, runner=subprocess.run, clock=datetime.now):
             state["pending"] = now + timedelta(seconds=seconds)
             return f"PC will shut down {describe(state['pending'], now)}."
 
-    @remote.action("power.shutdown", "Shut down now", group="Power", danger=True,
+    @remote.action("power.shutdown", "Shut down now", group="Power", danger=True, icon="power",
                    confirm="Shut down the PC now? Unsaved work will be lost.")
     def shutdown_now():
         with lock:
             go("/s", NOW_DELAY_SECONDS)
         return "Shutting down…"
 
-    @remote.action("power.restart", "Restart", group="Power", danger=True,
+    @remote.action("power.restart", "Restart", group="Power", danger=True, icon="restart",
                    confirm="Restart the PC now? Unsaved work will be lost.")
     def restart():
         with lock:
             go("/r", NOW_DELAY_SECONDS)
         return "Restarting…"
 
-    @remote.action("power.shutdown_in", "Shut down in…", group="Power",
+    @remote.action("power.shutdown_in", "Shut down in", group="Power", icon="clock",
                    params=[Param("minutes", "Minutes", "number", default=30, min=1, max=1440,
-                                 presets=[15, 30, 60], unit="min")])
+                                 presets=[15, 30, 60, 120], unit="min")])
     def shutdown_in(minutes):
         return schedule(round(minutes * 60))
 
-    @remote.action("power.shutdown_at", "Shut down at…", group="Power",
+    @remote.action("power.shutdown_at", "Shut down at…", group="Power", icon="clock",
                    params=[Param("time", "Time", "time")])
     def shutdown_at(time):
         now = clock().replace(second=0, microsecond=0)
@@ -77,7 +77,7 @@ def register(remote, runner=subprocess.run, clock=datetime.now):
             when += timedelta(days=1)
         return schedule(max(1, int((when - clock()).total_seconds())))
 
-    @remote.action("power.cancel", "Cancel scheduled shutdown", group="Power")
+    @remote.action("power.cancel", "Cancel scheduled shutdown", group="Power", icon="x", listed=False)
     def cancel():
         with lock:
             code = run("/a")
@@ -87,5 +87,7 @@ def register(remote, runner=subprocess.run, clock=datetime.now):
     @remote.status
     def status():
         pending, now = state["pending"], clock()
-        value = describe(pending, now) if pending and pending > now else "None"
-        return [{"label": "Scheduled shutdown", "value": value}]
+        if not (pending and pending > now):
+            return [{"label": "Shutdown scheduled", "value": "None", "active": False}]
+        return [{"label": "Shutdown scheduled", "value": describe(pending, now), "active": True,
+                 "icon": "clock", "action": {"id": "power.cancel", "label": "Cancel"}}]

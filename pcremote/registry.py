@@ -92,6 +92,8 @@ class Action:
     params: list[Param] = field(default_factory=list)
     confirm: str | None = None
     danger: bool = False
+    icon: str | None = None
+    listed: bool = True
 
     def to_dict(self) -> dict:
         return {
@@ -101,6 +103,8 @@ class Action:
             "params": [asdict(p) for p in self.params],
             "confirm": self.confirm,
             "danger": self.danger,
+            "icon": self.icon,
+            "listed": self.listed,
         }
 
 
@@ -112,6 +116,7 @@ class ImageView:
     group: str = "General"
     params: list[Param] = field(default_factory=list)
     refresh: float = 1.0
+    icon: str | None = None
 
     def to_dict(self) -> dict:
         return {
@@ -120,6 +125,7 @@ class ImageView:
             "group": self.group,
             "params": [asdict(p) for p in self.params],
             "refresh": self.refresh,
+            "icon": self.icon,
         }
 
 
@@ -139,29 +145,40 @@ class Registry:
             raise ValueError(f"{id!r} is already registered")
 
     def action(self, id: str, label: str, group: str = "General", params=(),
-               confirm: str | None = None, danger: bool = False):
-        """Decorator: register ``handler(**params) -> str`` as an action."""
+               confirm: str | None = None, danger: bool = False, icon: str | None = None,
+               listed: bool = True):
+        """Decorator: register ``handler(**params) -> str`` as an action.
+
+        ``icon`` names one of the page's built-in icons (power, restart, clock,
+        monitor, lock, x, bolt). ``listed=False`` keeps the action off the page;
+        it can still be offered by a status item (see ``status``).
+        """
         self._check_new_id(id)
 
         def decorator(handler: Callable[..., str]) -> Callable[..., str]:
-            self._actions[id] = Action(id, label, handler, group, list(params), confirm, danger)
+            self._actions[id] = Action(id, label, handler, group, list(params), confirm, danger, icon, listed)
             return handler
 
         return decorator
 
-    def image(self, id: str, label: str, group: str = "General", params=(), refresh: float = 1.0):
+    def image(self, id: str, label: str, group: str = "General", params=(), refresh: float = 1.0,
+              icon: str | None = None):
         """Decorator: register ``handler(**params) -> (bytes, "image/...")`` as a picture
         the page shows and refreshes every ``refresh`` seconds while it is open."""
         self._check_new_id(id)
 
         def decorator(handler: Callable[..., tuple[bytes, str]]) -> Callable[..., tuple[bytes, str]]:
-            self._images[id] = ImageView(id, label, handler, group, list(params), refresh)
+            self._images[id] = ImageView(id, label, handler, group, list(params), refresh, icon)
             return handler
 
         return decorator
 
     def status(self, func: Callable[[], list[dict]]) -> Callable[[], list[dict]]:
-        """Decorator: register a provider returning ``[{"label", "value"}, ...]``."""
+        """Decorator: register a provider returning ``[{"label", "value"}, ...]``.
+
+        Optional keys: ``"active": False`` hides the item; ``"active": True``
+        highlights it; ``"action": {"id": ..., "label": ...}`` adds a button.
+        """
         self._status.append(func)
         return func
 

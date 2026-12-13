@@ -14,7 +14,10 @@ functions with ``@remote.action(...)``. Each one becomes a button. Whatever
 string the function returns is shown on the phone.
 
     @remote.action(id, label, group="General", params=[...],
-                   confirm="Ask before running?", danger=False)
+                   confirm="Ask before running?", danger=False, icon="lock")
+
+Each group becomes a tab on the phone. Icons: power, restart, clock,
+monitor, lock, x, bolt.
 
 ``params`` turns the button into a small form. Each ``Param`` is one input:
 
@@ -39,7 +42,7 @@ from pcremote.registry import Param  # noqa: F401  (used by the examples above)
 
 
 def register(remote):
-    @remote.action("example.lock", "Lock screen", group="Example")
+    @remote.action("example.lock", "Lock screen", group="Example", icon="lock")
     def lock_screen():
         subprocess.run(["rundll32.exe", "user32.dll,LockWorkStation"],
                        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))

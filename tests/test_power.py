@@ -41,9 +41,22 @@ class PowerTests(unittest.TestCase):
         by_id = {a["id"]: a for a in self.reg.list_actions()}
         self.assertTrue(by_id["power.shutdown"]["danger"])
         self.assertIn("Unsaved work will be lost", by_id["power.shutdown"]["confirm"])
-        self.assertEqual(by_id["power.shutdown_in"]["params"][0]["presets"], [15, 30, 60])
         self.assertEqual(by_id["power.shutdown_in"]["params"][0]["unit"], "min")
         self.assertEqual(self.status(), "None")
+        self.assertEqual(by_id["power.shutdown"]["icon"], "power")
+        self.assertEqual(by_id["power.restart"]["icon"], "restart")
+        self.assertEqual(by_id["power.shutdown_at"]["icon"], "clock")
+        self.assertFalse(by_id["power.cancel"]["listed"])
+        self.assertEqual(by_id["power.shutdown_in"]["params"][0]["presets"], [15, 30, 60, 120])
+
+    def test_status_banner_offers_cancel_only_when_scheduled(self):
+        self.assertFalse(self.reg.statuses()[0]["active"])
+        self.assertNotIn("action", self.reg.statuses()[0])
+        self.reg.run("power.shutdown_in", {"minutes": 30})
+        item = self.reg.statuses()[0]
+        self.assertEqual(item["label"], "Shutdown scheduled")
+        self.assertTrue(item["active"])
+        self.assertEqual(item["action"], {"id": "power.cancel", "label": "Cancel"})
 
     def test_shutdown_now_command(self):
         self.reg.run("power.shutdown", {})
