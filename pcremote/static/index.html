@@ -1,2 +1,274 @@
 <!DOCTYPE html>
-<html><head><meta charset="utf-8"><title>PC Remote</title></head><body><h1>PC Remote</h1></body></html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f1115">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="PC Remote">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%234f8cff' d='M13 3h-2v10h2V3zm4.83 2.17-1.42 1.42A6.92 6.92 0 0 1 19 12a7 7 0 1 1-11.42-5.42L6.17 5.17A9 9 0 1 0 21 12a8.96 8.96 0 0 0-3.17-6.83z'/%3E%3C/svg%3E">
+<title>PC Remote</title>
+<style>
+  :root {
+    --bg: #0f1115; --card: #181b22; --line: #262a33; --text: #e8eaed; --muted: #9aa0a6;
+    --accent: #4f8cff; --danger: #e5484d; --ok: #30a46c; --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text);
+    font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  body { padding: max(16px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom)); }
+  main { max-width: 480px; margin: 0 auto; }
+  header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+  h1 { font-size: 22px; margin: 0; }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 0 0 12px; }
+  .hidden { display: none !important; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; margin-bottom: 16px; }
+  .status { display: grid; gap: 6px; }
+  .status-row { display: flex; justify-content: space-between; gap: 12px; }
+  .status-row span:first-child { color: var(--muted); }
+  .action + .action { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+  .action-label { font-weight: 600; margin-bottom: 8px; }
+  button { font: inherit; border: 0; border-radius: 12px; padding: 14px 16px; min-height: 52px;
+    background: #262b36; color: var(--text); cursor: pointer; touch-action: manipulation; }
+  button:active { transform: scale(.98); }
+  button:disabled { opacity: .5; }
+  button.primary { background: var(--accent); color: #fff; font-weight: 600; }
+  button.danger { background: var(--danger); color: #fff; font-weight: 600; }
+  button.link { background: none; min-height: auto; padding: 6px 0; color: var(--muted); }
+  .full { width: 100%; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .row > * { flex: 1 1 0; min-width: 0; }
+  input, select { font: inherit; width: 100%; min-height: 52px; padding: 12px 14px; border-radius: 12px;
+    border: 1px solid var(--line); background: #0b0d11; color: var(--text); }
+  input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .form { display: grid; gap: 8px; }
+  .row + .form { margin-top: 8px; }
+  .form label { font-size: 14px; color: var(--muted); }
+  #pin-screen { display: grid; gap: 12px; margin-top: 18vh; }
+  #pin { text-align: center; font-size: 24px; letter-spacing: .3em; }
+  .error { color: var(--danger); min-height: 1.4em; text-align: center; }
+  #toast { position: fixed; left: 16px; right: 16px; bottom: max(16px, env(safe-area-inset-bottom)); max-width: 448px;
+    margin: 0 auto; padding: 14px 16px; border-radius: 12px; background: #2b303b; color: var(--text);
+    box-shadow: 0 8px 24px rgba(0,0,0,.4); transition: opacity .2s; opacity: 0; pointer-events: none; }
+  #toast.show { opacity: 1; }
+  #toast.bad { background: var(--danger); color: #fff; }
+  #toast.good { background: var(--ok); color: #fff; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>PC Remote</h1>
+    <button id="lock" class="link hidden" type="button">Lock</button>
+  </header>
+
+  <form id="pin-screen" class="hidden" autocomplete="off">
+    <input id="pin" type="password" inputmode="numeric" placeholder="PIN" aria-label="PIN" required>
+    <button class="primary" type="submit">Unlock</button>
+    <div id="pin-error" class="error" role="alert"></div>
+  </form>
+
+  <div id="app" class="hidden">
+    <section class="card"><h2>Status</h2><div id="status" class="status"></div></section>
+    <div id="groups"></div>
+  </div>
+</main>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const PIN_KEY = "pcremote.pin";
+let pin = localStorage.getItem(PIN_KEY) || "";
+let statusTimer = null;
+let toastTimer = null;
+
+function el(tag, attrs = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === "class") node.className = v;
+    else if (k.startsWith("on")) node.addEventListener(k.slice(2), v);
+    else node.setAttribute(k, v);
+  }
+  for (const c of children) node.append(c);
+  return node;
+}
+
+function toast(message, kind = "") {
+  const t = $("toast");
+  t.textContent = message;
+  t.className = "show " + kind;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => (t.className = ""), 4000);
+}
+
+class AuthError extends Error {}
+
+async function api(path, options = {}) {
+  let res;
+  try {
+    res = await fetch(path, { ...options, headers: { "X-PIN": pin, "Content-Type": "application/json" } });
+  } catch {
+    throw new Error("Can't reach the PC. Is it on?");
+  }
+  let data = {};
+  try { data = await res.json(); } catch {}
+  if (res.status === 401 || res.status === 429) throw new AuthError(data.error || "Wrong PIN");
+  if (!res.ok) throw new Error(data.error || `Error ${res.status}`);
+  return data;
+}
+
+function showPinScreen(message = "") {
+  clearInterval(statusTimer);
+  $("app").classList.add("hidden");
+  $("lock").classList.add("hidden");
+  $("pin-screen").classList.remove("hidden");
+  $("pin-error").textContent = message;
+  $("pin").value = "";
+  $("pin").focus();
+}
+
+function handleError(err) {
+  if (err instanceof AuthError) {
+    pin = "";
+    localStorage.removeItem(PIN_KEY);
+    showPinScreen(err.message);
+  } else {
+    toast(err.message, "bad");
+  }
+}
+
+async function refreshStatus() {
+  try {
+    const { status } = await api("/api/status");
+    const box = $("status");
+    box.replaceChildren(...(status.length ? status : [{ label: "PC", value: "Online" }]).map((s) =>
+      el("div", { class: "status-row" }, el("span", {}, s.label), el("span", {}, s.value))));
+  } catch (err) {
+    handleError(err);
+  }
+}
+
+async function runAction(action, params, button) {
+  if (action.confirm && !confirm(action.confirm)) return;
+  if (button) button.disabled = true;
+  try {
+    const { message } = await api(`/api/run/${encodeURIComponent(action.id)}`, {
+      method: "POST", body: JSON.stringify({ params }),
+    });
+    toast(message, "good");
+    refreshStatus();
+  } catch (err) {
+    handleError(err);
+  } finally {
+    if (button) button.disabled = false;
+  }
+}
+
+function inputFor(p) {
+  const id = `p-${Math.random().toString(36).slice(2)}`;
+  let input;
+  if (p.type === "choice") {
+    input = el("select", { id }, ...(p.choices || []).map((c) => el("option", { value: c }, c)));
+  } else if (p.type === "time") {
+    input = el("input", { id, type: "time" });
+  } else if (p.type === "number") {
+    input = el("input", { id, type: "number", inputmode: "decimal" });
+    if (p.min !== null) input.min = p.min;
+    if (p.max !== null) input.max = p.max;
+  } else {
+    input = el("input", { id, type: "text", maxlength: "200" });
+  }
+  if (p.default !== null && p.default !== undefined) input.value = p.default;
+  return { id, input };
+}
+
+function renderAction(action) {
+  const wrap = el("div", { class: "action" });
+  const cls = action.danger ? "danger" : "primary";
+
+  if (!action.params.length) {
+    const btn = el("button", { class: `${cls} full`, type: "button" }, action.label);
+    btn.addEventListener("click", () => runAction(action, {}, btn));
+    wrap.append(btn);
+    return wrap;
+  }
+
+  wrap.append(el("div", { class: "action-label" }, action.label));
+  const only = action.params.length === 1 ? action.params[0] : null;
+  if (only && only.presets && only.presets.length) {
+    const row = el("div", { class: "row" });
+    for (const value of only.presets) {
+      const btn = el("button", { type: "button" }, only.unit ? `${value} ${only.unit}` : String(value));
+      btn.addEventListener("click", () => runAction(action, { [only.name]: value }, btn));
+      row.append(btn);
+    }
+    wrap.append(row);
+  }
+
+  const form = el("form", { class: "form" });
+  const fields = action.params.map((p) => {
+    const { id, input } = inputFor(p);
+    if (!only) form.append(el("label", { for: id }, p.label));
+    return { p, input };
+  });
+  const line = el("div", { class: "row" });
+  if (only) line.append(fields[0].input);
+  else fields.forEach((f) => form.append(f.input));
+  const go = el("button", { class: cls, type: "submit" }, "Go");
+  line.append(go);
+  if (only) { go.style.flex = "0 0 88px"; fields[0].input.setAttribute("aria-label", only.label); }
+  form.append(line);
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const params = Object.fromEntries(fields.map((f) => [f.p.name, f.input.value]));
+    runAction(action, params, go);
+  });
+  wrap.append(form);
+  return wrap;
+}
+
+async function loadApp() {
+  let actions;
+  try {
+    ({ actions } = await api("/api/actions"));
+  } catch (err) {
+    handleError(err);
+    if (!(err instanceof AuthError)) showPinScreen(err.message);
+    return;
+  }
+  const groups = new Map();
+  for (const a of actions) {
+    if (!groups.has(a.group)) groups.set(a.group, []);
+    groups.get(a.group).push(a);
+  }
+  $("groups").replaceChildren(...[...groups].map(([name, list]) =>
+    el("section", { class: "card" }, el("h2", {}, name), ...list.map(renderAction))));
+  $("pin-screen").classList.add("hidden");
+  $("app").classList.remove("hidden");
+  $("lock").classList.remove("hidden");
+  refreshStatus();
+  clearInterval(statusTimer);
+  statusTimer = setInterval(() => { if (!document.hidden) refreshStatus(); }, 15000);
+}
+
+$("pin-screen").addEventListener("submit", (e) => {
+  e.preventDefault();
+  pin = $("pin").value;
+  localStorage.setItem(PIN_KEY, pin);
+  loadApp();
+});
+$("lock").addEventListener("click", () => {
+  pin = "";
+  localStorage.removeItem(PIN_KEY);
+  showPinScreen();
+});
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden && pin && !$("app").classList.contains("hidden")) refreshStatus();
+});
+
+if (pin) loadApp(); else showPinScreen();
+</script>
+</body>
+</html>

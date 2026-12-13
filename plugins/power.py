@@ -63,7 +63,7 @@ def register(remote, runner=subprocess.run, clock=datetime.now):
 
     @remote.action("power.shutdown_in", "Shut down in…", group="Power",
                    params=[Param("minutes", "Minutes", "number", default=30, min=1, max=1440,
-                                 presets=[15, 30, 60])])
+                                 presets=[15, 30, 60], unit="min")])
     def shutdown_in(minutes):
         return schedule(round(minutes * 60))
 

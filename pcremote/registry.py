@@ -38,6 +38,7 @@ class Param:
     max: float | None = None
     choices: list[str] | None = None
     presets: list | None = None
+    unit: str | None = None
 
     def __post_init__(self) -> None:
         if self.type not in PARAM_TYPES:

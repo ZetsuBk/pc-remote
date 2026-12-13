@@ -18,7 +18,7 @@ string the function returns is shown on the phone.
 
 ``params`` turns the button into a small form. Each ``Param`` is one input:
 
-    Param("minutes", "Minutes", "number", default=10, min=1, max=60, presets=[5, 10])
+    Param("minutes", "Minutes", "number", default=10, min=1, max=60, presets=[5, 10], unit="min")
     Param("time", "Time", "time")                         # HH:MM picker
     Param("text", "Message", "text")                      # up to 200 characters
     Param("mode", "Mode", "choice", choices=["a", "b"])   # drop-down

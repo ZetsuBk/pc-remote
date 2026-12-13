@@ -42,6 +42,7 @@ class PowerTests(unittest.TestCase):
         self.assertTrue(by_id["power.shutdown"]["danger"])
         self.assertIn("Unsaved work will be lost", by_id["power.shutdown"]["confirm"])
         self.assertEqual(by_id["power.shutdown_in"]["params"][0]["presets"], [15, 30, 60])
+        self.assertEqual(by_id["power.shutdown_in"]["params"][0]["unit"], "min")
         self.assertEqual(self.status(), "None")
 
     def test_shutdown_now_command(self):
